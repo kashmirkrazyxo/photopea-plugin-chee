@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Animated Content Aware Scale</title>
+  <style>
+    body { font-family: sans-serif; padding: 10px; background: #474747; color: #d4d4d4; font-size: 13px; margin: 0; }
+    .panel { border: 1px solid #222; background: #333; padding: 10px; margin-bottom: 15px; border-radius: 4px; }
+    h4 { margin: 0 0 10px 0; font-size: 14px; color: #fff; }
+    label { display: flex; justify-content: space-between; margin-bottom: 5px; align-items: center; }
+    input[type=range] { width: 60%; }
+    .value-display { width: 30px; text-align: right; }
+    .radio-group label { justify-content: flex-start; gap: 8px; margin-bottom: 8px; cursor: pointer; }
+    button { width: 100%; padding: 10px; background: #5a5a5a; color: white; border: 1px solid #222; border-radius: 4px; cursor: pointer; font-weight: bold; margin-top: 10px; }
+    button:hover { background: #6a6a6a; }
+  </style>
+</head>
+<body>
+
+  <div class="panel">
+    <h4>Dimensions</h4>
+    <label>Start H: <input type="range" id="startH" min="1" max="300" value="100" oninput="upd('valSH', this.value)"><span class="value-display" id="valSH">100</span></label>
+    <label>Start W: <input type="range" id="startW" min="1" max="300" value="100" oninput="upd('valSW', this.value)"><span class="value-display" id="valSW">100</span></label>
+    <label>End H: <input type="range" id="endH" min="1" max="300" value="100" oninput="upd('valEH', this.value)"><span class="value-display" id="valEH">100</span></label>
+    <label>End W: <input type="range" id="endW" min="1" max="300" value="100" oninput="upd('valEW', this.value)"><span class="value-display" id="valEW">100</span></label>
+  </div>
+
+  <div class="panel">
+    <h4>Algorithm</h4>
+    <div class="radio-group">
+      <label><input type="radio" name="alg" value="CWR" checked> C.A. Scale -> Scale</label>
+      <label><input type="radio" name="alg" value="RCW"> Scale -> C.A. Scale</label>
+      <label><input type="radio" name="alg" value="CWCW"> C.A. Scale -> C.A. Scale</label>
+    </div>
+  </div>
+
+  <div class="panel">
+    <label style="justify-content: flex-start; gap: 8px; cursor: pointer;">
+      <input type="checkbox" id="protectSkin"> Protect skin tones
+    </label>
+  </div>
+
+  <button onclick="runScript()">Run Animation</button>
+
+  <script>
+    function upd(id, val) {
+      document.getElementById(id).innerText = val;
+    }
+
+    function runScript() {
+      // 1. Gather values from the UI
+      var sH = document.getElementById('startH').value;
+      var sW = document.getElementById('startW').value;
+      var eH = document.getElementById('endH').value;
+      var eW = document.getElementById('endW').value;
+      var alg = document.querySelector('input[name="alg"]:checked').value;
+      var skin = document.getElementById('protectSkin').checked;
+
+      // 2. Construct the ExtendScript string for Photopea
+      var scriptStr = `
+        function ResizeLayer(W, H) {
+          var idTrnf = charIDToTypeID( "Trnf" );
+          var desc154 = new ActionDescriptor();
+          var idnull = charIDToTypeID( "null" );
+          var ref135 = new ActionReference();
+          var idLyr = charIDToTypeID( "Lyr " );
+          var idOrdn = charIDToTypeID( "Ordn" );
+          var idTrgt = charIDToTypeID( "Trgt" );
+          ref135.putEnumerated( idLyr, idOrdn, idTrgt );
+          desc154.putReference( idnull, ref135 );
+          var idFTcs = charIDToTypeID( "FTcs" );
+          var idQCSt = charIDToTypeID( "QCSt" );
+          var idQcsa = charIDToTypeID( "Qcsa" );
+          desc154.putEnumerated( idFTcs, idQCSt, idQcsa );
+          var idOfst = charIDToTypeID( "Ofst" );
+          var desc155 = new ActionDescriptor();
+          desc155.putUnitDouble( charIDToTypeID( "Hrzn" ), charIDToTypeID( "#Pxl" ), 0.000000 );
+          desc155.putUnitDouble( charIDToTypeID( "Vrtc" ), charIDToTypeID( "#Pxl" ), 0.000000 );
+          desc154.putObject( charIDToTypeID( "Ofst" ), charIDToTypeID( "Ofst" ), desc155 );
+          desc154.putUnitDouble( charIDToTypeID( "Wdth" ), charIDToTypeID( "#Prc" ), W);
+          desc154.putUnitDouble( charIDToTypeID( "Hght" ), charIDToTypeID( "#Prc" ), H);
+          desc154.putBoolean( charIDToTypeID( "Lnkd" ), true );
+          executeAction( idTrnf, desc154, DialogModes.NO );
+        }
+            
+        function ContentAwareResizeLayer(W, H, protectSkin) {
+          var idTrnf = charIDToTypeID( "Trnf" );
+          var desc2 = new ActionDescriptor();
+          var idnull = charIDToTypeID( "null" );
+          var ref1 = new ActionReference();
+          ref1.putEnumerated( charIDToTypeID( "Lyr " ), charIDToTypeID( "Ordn" ), charIDToTypeID( "Trgt" ) );
+          desc2.putReference( idnull, ref1 );
+          desc2.putEnumerated( charIDToTypeID( "FTcs" ), charIDToTypeID( "QCSt" ), charIDToTypeID( "Qcsa" ) );
+          var desc3 = new ActionDescriptor();
+          desc3.putUnitDouble( charIDToTypeID( "Hrzn" ), charIDToTypeID( "#Pxl" ), 0.000000 );
+          desc3.putUnitDouble( charIDToTypeID( "Vrtc" ), charIDToTypeID( "#Pxl" ), 0.000000 );
+          desc2.putObject( charIDToTypeID( "Ofst" ), charIDToTypeID( "Ofst" ), desc3 );
+          desc2.putUnitDouble( charIDToTypeID( "Wdth" ), charIDToTypeID( "#Prc" ), W);
+          desc2.putUnitDouble( charIDToTypeID( "Hght" ), charIDToTypeID( "#Prc" ), H);
+          desc2.putBoolean( charIDToTypeID( "Lnkd" ), true );
+          desc2.putBoolean( stringIDToTypeID( "contentAware" ), true );
+          desc2.putBoolean( stringIDToTypeID( "skinTone" ), protectSkin );
+          desc2.putDouble( charIDToTypeID( "Amnt" ), 100.000000 );
+          executeAction( idTrnf, desc2, DialogModes.NO );
+        }
+
+        var NumberOfLayers = app.activeDocument.layers.length;
+        if (NumberOfLayers < 2) {
+          alert("Not enough layers!");
+        } else {
+          app.activeDocument.activeLayer = app.activeDocument.layers[NumberOfLayers-1];
+
+          var ADegreeH = ${sH};
+          var ADegreeW = ${sW};
+          var BDegreeH = ${eH};
+          var BDegreeW = ${eW};
+          var alg = "${alg}";
+          var protectSkinTone = ${skin};
+
+          var N = 1;
+          var differenceH = ADegreeH - BDegreeH;
+          var differenceW = ADegreeW - BDegreeW;
+
+          while (N <= NumberOfLayers) { 
+            app.activeDocument.activeLayer.visible = true;
+            app.activeDocument.selection.selectAll();
+
+            var CurrentStepH = ADegreeH;
+            var CurrentStepW = ADegreeW;
+            if (differenceH != 0) CurrentStepH = ADegreeH - ((N-1)*(differenceH/(NumberOfLayers-1)));
+            if (differenceW != 0) CurrentStepW = ADegreeW - ((N-1)*(differenceW/(NumberOfLayers-1)));
+
+            var ReversePercentH = (100 / CurrentStepH) * 100;
+            var ReversePercentW = (100 / CurrentStepW) * 100;
+            
+            if ((CurrentStepH == 100) && (CurrentStepW == 100)) { }
+            else {
+              if (alg === "RCW") {
+                ResizeLayer(ReversePercentW, ReversePercentH);
+                ContentAwareResizeLayer(CurrentStepW, CurrentStepH, protectSkinTone);
+              }
+              else if (alg === "CWR") {
+                ContentAwareResizeLayer(CurrentStepW, CurrentStepH, protectSkinTone);
+                ResizeLayer(ReversePercentW, ReversePercentH);
+              }
+              else if (alg === "CWCW") {
+                ContentAwareResizeLayer(CurrentStepW, CurrentStepH, protectSkinTone);
+                ContentAwareResizeLayer(ReversePercentW, ReversePercentH, protectSkinTone);
+              }      
+            }
+
+            app.activeDocument.activeLayer = app.activeDocument.layers[Math.max(0,((NumberOfLayers-1) - N))];
+            N++;
+          }
+
+          try {
+            var desc23 = new ActionDescriptor();
+            var ref20 = new ActionReference();
+            ref20.putEnumerated( stringIDToTypeID( "animationClass" ), charIDToTypeID( "Ordn" ), charIDToTypeID( "Trgt" ) );
+            desc23.putReference( charIDToTypeID( "null" ), ref20 );
+            executeAction( charIDToTypeID( "Dlt " ), desc23, DialogModes.NO );
+          } catch(e) {}
+
+          try {
+            executeAction( stringIDToTypeID( "animationFramesFromLayers" ), new ActionDescriptor(), DialogModes.NO );
+          } catch(e) {}
+        }
+      `;
+
+      // 3. Send the script to Photopea
+      window.parent.postMessage(scriptStr, "*");
+    }
+  </script>
+</body>
+</html>
